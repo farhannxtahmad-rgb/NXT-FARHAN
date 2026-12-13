@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Fam Sound Tracker</string>
+    <string name="app_tagline">Synchronized Laptop-to-Phone Audio Bridge</string>
+    <string name="notification_channel_name">Audio Streaming</string>
+    <string name="notification_channel_desc">Keeps synchronized low-latency audio streaming active in the background.</string>
+    <string name="notification_title_streaming">Fam Sound Tracker Active</string>
+    <string name="notification_action_mute">Mute Phone</string>
+    <string name="notification_action_unmute">Unmute Phone</string>
+    <string name="notification_action_disconnect">Disconnect</string>
+    <string name="notification_autorun_channel_name">Internet Auto-Run</string>
+    <string name="notification_autorun_channel_desc">Notifies when Fam Sound Tracker activates automatically on internet connect.</string>
+    <string name="notification_autorun_title">Fam Sound Tracker Ready</string>
+    <string name="notification_autorun_body">Connected via %1$s — tap to open &amp; pair with your laptop.</string>
+    <string name="welcome_title">Fam Sound Tracker</string>
+    <string name="welcome_subtitle">Stream laptop audio to your phone in sync with independent studio-grade volume control.</string>
+    <string name="welcome_cta_connect">Connect Devices</string>
+    <string name="welcome_cta_dashboard">Open Dashboard</string>
+    <string name="permission_mic_rationale">Microphone permission is only needed if you want to stream your phone microphone back to your laptop.</string>
+    <string name="permission_camera_rationale">Camera permission is only needed to scan the desktop pairing QR code. You can also enter the 6-digit pairing code manually.</string>
+    <string name="qr_scanner_title">Scan Laptop QR</string>
+    <string name="qr_scanner_subtitle">Point at the QR code shown in your laptop companion app</string>
+    <string name="qr_scanner_hint">Opens automatically at http://localhost:52412 on Windows.</string>
+    <string name="qr_scanner_camera_needed_title">Camera Access Needed</string>
+    <string name="qr_scanner_grant_camera">Allow Camera</string>
+    <string name="qr_scanner_open_settings">Open App Settings</string>
+    <string name="qr_scanner_manual_fallback">Enter Code Manually</string>
+    <string name="qr_scanner_invalid_code">Not a Fam Sound Tracker QR code. Scan the pairing QR from your laptop companion.</string>
+    <string name="qr_scanner_pairing_title">Laptop Detected — Pairing</string>
+    <string name="qr_scanner_no_camera_title">Camera Unavailable</string>
+    <string name="qr_scanner_no_camera_body">No usable camera was found on this device. You can still connect with 1-Click Fast Pair or enter the 6-digit code manually.</string>
+    <string name="qr_scanner_back_desc">Go back</string>
+    <string name="qr_scanner_torch_on_desc">Turn off flashlight</string>
+    <string name="qr_scanner_torch_off_desc">Turn on flashlight</string>
+    <string name="qr_scanner_flip_camera_desc">Switch camera</string>
+</resources>

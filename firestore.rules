@@ -1,0 +1,163 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTransport(value) {
+      return value is string && value in ['WIFI', 'USB_ADB'];
+    }
+
+    function isValidUserAudioProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             isValidTransport(data.preferredTransport) &&
+             data.autoReconnect is bool &&
+             data.autoPairWifi is bool &&
+             data.autoPairUsb is bool &&
+             data.autoRunOnInternet is bool &&
+             data.keepScreenAwake is bool &&
+             data.batterySaverAudio is bool &&
+             data.targetBufferMs is int && data.targetBufferMs >= 10 && data.targetBufferMs <= 200 &&
+             data.latencyCalibrationMs is int && data.latencyCalibrationMs >= -200 && data.latencyCalibrationMs <= 200 &&
+             data.adaptiveBuffering is bool &&
+             data.driftCorrection is bool &&
+             data.lowLatencyMode is bool &&
+             data.useTcpAudioFallback is bool &&
+             data.laptopVolume is number && data.laptopVolume >= 0.0 && data.laptopVolume <= 1.0 &&
+             data.androidVolume is number && data.androidVolume >= 0.0 && data.androidVolume <= 1.0 &&
+             data.linkVolumes is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedPairedDevice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.host is string && data.host.size() >= 1 && data.host.size() <= 128 &&
+             data.controlPort is int && data.controlPort >= 1 && data.controlPort <= 65535 &&
+             data.udpPort is int && data.udpPort >= 1 && data.udpPort <= 65535 &&
+             data.os is string && data.os.size() >= 1 && data.os.size() <= 80 &&
+             isValidTransport(data.lastTransport) &&
+             data.favorite is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      // Strictly owner-only PII-protected profile; listing users is forbidden
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserAudioProfile(incoming(), userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'preferredTransport',
+                         'autoReconnect', 'autoPairWifi', 'autoPairUsb', 'autoRunOnInternet',
+                         'keepScreenAwake', 'batterySaverAudio',
+                         'targetBufferMs', 'latencyCalibrationMs', 'adaptiveBuffering',
+                         'driftCorrection', 'lowLatencyMode', 'useTcpAudioFallback',
+                         'laptopVolume', 'androidVolume', 'linkVolumes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'preferredTransport',
+                         'autoReconnect', 'autoPairWifi', 'autoPairUsb', 'autoRunOnInternet',
+                         'keepScreenAwake', 'batterySaverAudio',
+                         'targetBufferMs', 'latencyCalibrationMs', 'adaptiveBuffering',
+                         'driftCorrection', 'lowLatencyMode', 'useTcpAudioFallback',
+                         'laptopVolume', 'androidVolume', 'linkVolumes',
+                         'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserAudioProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Update profile identity
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']) ||
+                         // Action: Update device & auto-run preferences
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'preferredTransport', 'autoReconnect', 'autoPairWifi', 'autoPairUsb',
+                           'autoRunOnInternet', 'keepScreenAwake', 'batterySaverAudio', 'updatedAt'
+                         ]) ||
+                         // Action: Update sync & latency settings
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'targetBufferMs', 'latencyCalibrationMs', 'adaptiveBuffering',
+                           'driftCorrection', 'lowLatencyMode', 'useTcpAudioFallback',
+                           'batterySaverAudio', 'updatedAt'
+                         ]) ||
+                         // Action: Update saved volume defaults
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'laptopVolume', 'androidVolume', 'linkVolumes', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(deviceId);
+        // User-scoped subcollection: ownership isolated by {userId} path wildcard
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(deviceId) &&
+                         isValidSavedPairedDevice(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'host', 'controlPort', 'udpPort',
+                           'os', 'lastTransport', 'favorite', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'host', 'controlPort', 'udpPort',
+                           'os', 'lastTransport', 'favorite', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(deviceId) &&
+                         isValidSavedPairedDevice(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Refresh paired device metadata on reconnect
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'host', 'controlPort', 'udpPort', 'os', 'lastTransport', 'updatedAt'
+                           ]) ||
+                           // Action: Toggle favorite pin
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'favorite', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(deviceId);
+      }
+    }
+  }
+}

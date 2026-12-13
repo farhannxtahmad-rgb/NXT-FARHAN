@@ -1,0 +1,9 @@
+{
+  "name": "Fam Sound Tracker",
+  "description": "Low-latency wireless & USB laptop-to-Android synchronized audio streamer with independent volume controls and companion desktop apps.",
+  "requestFramePermissions": [
+    "CAMERA",
+    "RECORD_AUDIO"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

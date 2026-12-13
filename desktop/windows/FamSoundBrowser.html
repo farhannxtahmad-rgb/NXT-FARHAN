@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fam Sound Tracker — Windows Browser App</title>
+  <style>
+    :root {
+      --bg: #06050B;
+      --surface: #0D0A17;
+      --card: #151026;
+      --elevated: #1F1738;
+      --border: #342256;
+      --neon: #B84DFF;
+      --violet: #D580FF;
+      --text: #EDE0FF;
+      --muted: #A899C4;
+      --cyan: #22D3EE;
+      --emerald: #34D399;
+      --amber: #FBBF24;
+      --crimson: #FF4D6D;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 15% 10%, #251342 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+      padding: 16px 20px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(184,77,255,.35), rgba(58,20,107,.2));
+      border: 2px solid var(--neon); display: grid; place-items: center;
+      box-shadow: 0 0 22px rgba(184,77,255,.45);
+    }
+    .brand h1 { font-size: 20px; letter-spacing: -0.3px; }
+    .brand p { font-size: 13px; color: var(--muted); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+      border-radius: 999px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--elevated);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
+    .dot.ready { background: var(--neon); }
+    .dot.live { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .banner {
+      display: none; padding: 14px 18px; border-radius: 16px;
+      background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.5);
+      color: var(--text); font-size: 14px; line-height: 1.5;
+    }
+    .banner.visible { display: block; }
+    .banner code { color: var(--cyan); background: rgba(34,211,238,.12); padding: 2px 6px; border-radius: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+      padding: 20px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .card.highlight { border-color: rgba(184,77,255,.7); }
+    .card h2 { font-size: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .mono { font-family: "Cascadia Code", Consolas, monospace; }
+    .pairing-box { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+    .qr-wrap {
+      width: 168px; height: 168px; border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface); flex-shrink: 0;
+      display: grid; place-items: center; color: var(--muted); font-size: 12px; text-align: center; padding: 12px;
+    }
+    .qr-wrap img { width: 100%; height: 100%; display: block; }
+    .code-pill {
+      font-size: 30px; font-weight: 700; letter-spacing: 6px; color: var(--violet);
+      background: var(--elevated); border: 1px solid var(--neon); border-radius: 14px;
+      padding: 10px 16px; display: inline-block; margin: 6px 0;
+    }
+    .meta { font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .meta code { color: var(--cyan); background: rgba(34,211,238,.1); padding: 2px 6px; border-radius: 6px; }
+    .wave {
+      height: 92px; border-radius: 16px; background: linear-gradient(180deg, var(--elevated), var(--bg));
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+      gap: 6px; padding: 12px 16px;
+    }
+    .bar {
+      flex: 1; max-width: 12px; min-height: 10%; border-radius: 99px;
+      background: linear-gradient(180deg, var(--cyan), var(--neon));
+      transition: height 90ms ease;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--elevated); color: var(--text);
+      padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { border-color: var(--neon); }
+    .btn.primary { background: var(--neon); color: #140524; border-color: var(--neon); }
+    .btn.cyan { background: var(--cyan); color: #051B24; border-color: var(--cyan); }
+    .btn.danger { border-color: rgba(255,77,109,.65); color: var(--crimson); }
+    .peer-list { display: flex; flex-direction: column; gap: 8px; }
+    .peer-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .divider { height: 1px; background: var(--border); margin: 2px 0; }
+    .switch { width: 22px; height: 22px; accent-color: var(--cyan); cursor: pointer; }
+    input[type=range] { width: 100%; accent-color: var(--neon); cursor: pointer; }
+    .toggle {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px;
+    }
+    .stat .lbl { font-size: 11px; color: var(--muted); }
+    .stat .val { font-size: 15px; font-weight: 700; margin-top: 4px; color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="9" width="2.6" height="6" rx="1.3" fill="#D580FF"/>
+            <rect x="6.5" y="5" width="2.6" height="14" rx="1.3" fill="#B84DFF"/>
+            <rect x="11" y="2.5" width="2.6" height="19" rx="1.3" fill="#22D3EE"/>
+            <rect x="15.5" y="5" width="2.6" height="14" rx="1.3" fill="#B84DFF"/>
+            <rect x="20" y="9" width="2.6" height="6" rx="1.3" fill="#D580FF"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Fam Sound Tracker</h1>
+          <p>Laptop-to-Phone Wi-Fi Group Host • Windows WASAPI</p>
+        </div>
+      </div>
+      <div class="badge">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">Connecting to local WASAPI service...</span>
+      </div>
+    </header>
+
+    <div id="serviceBanner" class="banner visible">
+      <strong>Windows WASAPI Audio Service Offline:</strong> Double-click <code>Start-FamSound-Windows.bat</code> (or run <code>dotnet run -c Release</code> in <code>desktop\windows</code>) to activate WASAPI system audio capture, QR pairing, and Windows speaker volume control on <code>http://localhost:52412</code>.
+    </div>
+
+    <div class="grid">
+      <section id="groupCard" class="card highlight">
+        <h2>
+          <span>Host Multi-Phone Wi-Fi Group</span>
+          <label class="row" style="font-size:13px;color:var(--cyan);cursor:pointer;">
+            <span id="groupHostLabel">Broadcasting</span>
+            <input id="groupHostToggle" type="checkbox" class="switch" checked disabled onchange="toggleGroupHost(this.checked)" />
+          </label>
+        </h2>
+        <div id="groupBody" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="pairing-box">
+            <div id="qrBox" class="qr-wrap">Start Windows Service to generate QR</div>
+            <div style="flex:1;min-width:180px;">
+              <div class="meta">6-Digit Group Pairing Code</div>
+              <div id="pairCode" class="code-pill mono">------</div>
+              <div class="meta">
+                LAN IP: <code id="lanIp" class="mono">--</code><br/>
+                Control: <code id="ctrlPort" class="mono">52410</code> • UDP: <code id="udpPort" class="mono">52411</code>
+              </div>
+              <div style="margin-top:8px;">
+                <button id="rotateBtn" class="btn" disabled onclick="rotateCode()">New Code</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="toggle">
+            <div>
+              <div style="font-weight:600;color:var(--cyan)">1-Click Pair &amp; Auto-Pair (Wi-Fi + USB)</div>
+              <div class="meta">Allow phones to connect with 1 click or automatically without typing the PIN</div>
+            </div>
+            <input id="oneClickToggle" type="checkbox" class="switch" checked disabled onchange="toggleOneClickPair(this.checked)" />
+          </div>
+
+          <div class="peer-item">
+            <div>
+              <strong style="font-size:13px;">USB Auto-Bridge (<span id="usbStatusDot">Scanning</span>)</strong>
+              <div id="usbBridgeText" class="meta">Scanning for USB ADB phones...</div>
+            </div>
+            <button id="syncUsbBtn" class="btn" disabled onclick="syncUsb()">Sync USB</button>
+          </div>
+
+          <div class="divider"></div>
+          <div class="row">
+            <strong style="font-size:14px;color:var(--cyan);">Nearby Android Phones (<span id="nearbyCount">0</span>)</strong>
+            <button id="fastPairAllBtn" class="btn cyan" disabled onclick="fastPairAll()">Fast Pair All</button>
+          </div>
+          <div id="nearbyList" class="peer-list">
+            <div class="meta">Scanning Wi-Fi for Android phones...</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>Joined Phone Speakers (<span id="peerCount">0</span>)</span>
+          <span class="mono" style="font-size:12px;color:var(--violet)">48 kHz • Stereo PCM16 • AES-256-GCM</span>
+        </h2>
+        <div id="wave" class="wave"></div>
+        <div class="stats">
+          <div class="stat"><div class="lbl">SPEAKERS</div><div id="peerName" class="val">Offline</div></div>
+          <div class="stat"><div class="lbl">FRAMES SENT</div><div id="pktSent" class="val mono">0</div></div>
+          <div class="stat"><div class="lbl">TRANSPORT</div><div class="val">WASAPI</div></div>
+        </div>
+        <div id="peerList" class="peer-list"><div class="meta">Waiting for Android speakers...</div></div>
+        <div class="row">
+          <button id="pauseBtn" class="btn primary" style="flex:1" disabled onclick="togglePause()">Pause All</button>
+          <button id="disconnectBtn" class="btn danger" disabled onclick="disconnectClient()">Disconnect All</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>
+          <span>Windows Speaker Volume</span>
+          <span id="volPct" class="mono" style="color:var(--violet)">85%</span>
+        </h2>
+        <input id="volSlider" type="range" min="0" max="100" value="85" disabled oninput="setVolume(this.value / 100, null)" />
+        <div class="row">
+          <button id="muteBtn" class="btn" style="flex:1" disabled onclick="toggleMute()">Mute Windows Speakers</button>
+          <button id="resetVolBtn" class="btn" disabled onclick="setVolume(0.85, false)">Reset 85%</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span>Capture Sources</span></h2>
+        <div class="toggle">
+          <div>
+            <div style="font-weight:600">Windows System Audio (WASAPI)</div>
+            <div class="meta">Broadcast laptop playback to all paired phones</div>
+          </div>
+          <input id="sysToggle" type="checkbox" checked disabled onchange="updateSources()" style="width:20px;height:20px;accent-color:var(--neon)" />
+        </div>
+        <div class="toggle">
+          <div>
+            <div style="font-weight:600">Laptop Microphone Mix</div>
+            <div class="meta">Mix default Windows microphone into speaker group</div>
+          </div>
+          <input id="micToggle" type="checkbox" disabled onchange="updateSources()" style="width:20px;height:20px;accent-color:var(--neon)" />
+        </div>
+        <div class="row">
+          <span class="meta">Mic Gain: <strong id="micGainLabel" class="mono">75%</strong></span>
+          <input id="micGain" type="range" min="0" max="150" value="75" disabled style="max-width:65%" oninput="updateSources()" />
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = location.protocol === 'file:' ? 'http://localhost:52412' : '';
+    const waveEl = document.getElementById('wave');
+    const bars = Array.from({length: 24}, () => {
+      const d = document.createElement('div');
+      d.className = 'bar';
+      d.style.height = '14%';
+      waveEl.appendChild(d);
+      return d;
+    });
+
+    let currentState = {};
+    let lastCode = '';
+    let sentInvites = {};
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+    function setControlsEnabled(enabled) {
+      ['groupHostToggle','oneClickToggle','syncUsbBtn','rotateBtn','pauseBtn','disconnectBtn','volSlider','muteBtn','resetVolBtn','sysToggle','micToggle','micGain']
+        .forEach(id => document.getElementById(id).disabled = !enabled);
+      if (!enabled) document.getElementById('fastPairAllBtn').disabled = true;
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch(API_BASE + '/api/status');
+        if (!res.ok) throw new Error('offline');
+        const s = await res.json();
+        currentState = s;
+
+        document.getElementById('serviceBanner').classList.remove('visible');
+        setControlsEnabled(true);
+
+        document.getElementById('groupHostToggle').checked = !!s.isGroupHostEnabled;
+        document.getElementById('groupHostLabel').textContent = s.isGroupHostEnabled ? 'Broadcasting' : 'Off';
+        document.getElementById('oneClickToggle').checked = !!s.oneClickPairEnabled;
+        document.getElementById('usbStatusDot').textContent = s.usbBridgeActive ? (s.usbDeviceCount + ' Ready') : 'Idle';
+        document.getElementById('usbStatusDot').style.color = s.usbBridgeActive ? 'var(--emerald)' : 'var(--muted)';
+        document.getElementById('usbBridgeText').textContent = s.usbBridgeStatus || 'Scanning for USB ADB phones...';
+        document.getElementById('groupBody').style.opacity = s.isGroupHostEnabled ? '1' : '0.45';
+        document.getElementById('groupCard').className = 'card' + (s.isGroupHostEnabled ? ' highlight' : '');
+
+        document.getElementById('pairCode').textContent = s.pairingCode;
+        document.getElementById('lanIp').textContent = s.hostIp;
+        document.getElementById('ctrlPort').textContent = s.controlPort;
+        document.getElementById('udpPort').textContent = s.udpPort;
+        document.getElementById('statusText').textContent = s.connectionStatus;
+        document.getElementById('statusDot').className = 'dot ' + (s.isConnected ? 'live' : 'ready');
+
+        const phones = s.connectedPhones || [];
+        const connectedIps = new Set(phones.map(p => p.ip));
+        document.getElementById('peerCount').textContent = phones.length;
+        document.getElementById('peerName').textContent = s.connectedAndroidName || 'Offline';
+        document.getElementById('pktSent').textContent = s.packetsSent.toLocaleString();
+        document.getElementById('peerList').innerHTML = phones.length
+          ? phones.map(p => `<div class="peer-item"><div><strong>${esc(p.name)}</strong><div class="meta">${esc(p.ip)} • ${esc(p.transport)}</div></div><button class="btn danger" onclick="disconnectOne('${esc(p.id)}')">Remove</button></div>`).join('')
+          : '<div class="meta">Waiting for Android speakers...</div>';
+
+        const nearby = s.nearbyPhones || [];
+        document.getElementById('nearbyCount').textContent = nearby.length;
+        const unpairedNearby = nearby.filter(n => !connectedIps.has(n.ip));
+        document.getElementById('fastPairAllBtn').disabled = unpairedNearby.length === 0 || !s.isGroupHostEnabled;
+        document.getElementById('nearbyList').innerHTML = nearby.length === 0
+          ? '<div class="meta">Open Connect Devices on any Android phone on Wi-Fi to see it here for 1-tap Fast Pair.</div>'
+          : nearby.map(n => {
+              const alreadyPaired = connectedIps.has(n.ip);
+              const invitedRecently = sentInvites[n.ip] && (Date.now() - sentInvites[n.ip] < 8000);
+              const btnText = alreadyPaired ? 'Paired' : (invitedRecently ? 'Invite Sent' : 'Fast Pair');
+              const btnClass = alreadyPaired ? 'btn' : 'btn cyan';
+              return `<div class="peer-item"><div><strong>${esc(n.name)}</strong><div class="meta">${esc(n.ip)} • Ready on Wi-Fi</div></div><button class="${btnClass}" ${alreadyPaired || !s.isGroupHostEnabled ? 'disabled' : ''} onclick="sendFastPair('${esc(n.ip)}', ${Number(n.invitePort) || 52414})">${btnText}</button></div>`;
+            }).join('');
+
+        document.getElementById('pauseBtn').textContent = s.isPaused ? 'Resume All' : 'Pause All';
+
+        const pct = Math.round((s.laptopVolume || 0) * 100);
+        document.getElementById('volSlider').value = pct;
+        document.getElementById('volPct').textContent = s.laptopMuted ? 'MUTED' : pct + '%';
+        document.getElementById('muteBtn').textContent = s.laptopMuted ? 'Unmute Windows Speakers' : 'Mute Windows Speakers';
+
+        document.getElementById('sysToggle').checked = !!s.systemAudioEnabled;
+        document.getElementById('micToggle').checked = !!s.micEnabled;
+        const mg = Math.round((s.micGain || 0.75) * 100);
+        document.getElementById('micGain').value = mg;
+        document.getElementById('micGainLabel').textContent = mg + '%';
+
+        if (s.pairingCode !== lastCode) {
+          lastCode = s.pairingCode;
+          document.getElementById('qrBox').innerHTML = '<img src="' + API_BASE + '/api/qr.svg?t=' + Date.now() + '" alt="Pairing QR Code" />';
+        }
+
+        const level = s.isConnected && !s.isPaused ? Math.max(0.08, Math.min(1, s.audioLevel * 3.2)) : 0.08;
+        const now = Date.now() / 180;
+        bars.forEach((b, i) => {
+          const factor = s.isConnected && !s.isPaused
+            ? (0.45 + 0.55 * Math.abs(Math.sin(now + i * 0.45))) * level
+            : 0.1 + 0.06 * Math.sin(now * 0.5 + i * 0.4);
+          b.style.height = Math.round(Math.max(0.08, Math.min(1, factor)) * 100) + '%';
+        });
+      } catch (e) {
+        document.getElementById('serviceBanner').classList.add('visible');
+        document.getElementById('statusText').textContent = 'Windows WASAPI service not started';
+        document.getElementById('statusDot').className = 'dot';
+        setControlsEnabled(false);
+      }
+    }
+
+    async function toggleGroupHost(enabled) {
+      await fetch(API_BASE + '/api/group-host', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ enabled: enabled })
+      });
+      refresh();
+    }
+    async function toggleOneClickPair(enabled) {
+      await fetch(API_BASE + '/api/one-click-pair', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ enabled: enabled })
+      });
+      refresh();
+    }
+    async function fastPairAll() {
+      await fetch(API_BASE + '/api/fast-pair-all', { method: 'POST' });
+      refresh();
+    }
+    async function syncUsb() {
+      await fetch(API_BASE + '/api/usb-sync', { method: 'POST' });
+      refresh();
+    }
+    async function sendFastPair(ip, port) {
+      sentInvites[ip] = Date.now();
+      await fetch(API_BASE + '/api/fast-pair', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ phoneIp: ip, invitePort: port })
+      });
+      refresh();
+    }
+    async function setVolume(vol, muted) {
+      await fetch(API_BASE + '/api/volume', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ volume: vol, muted: muted })
+      });
+      refresh();
+    }
+    function toggleMute() {
+      setVolume(null, !currentState.laptopMuted);
+    }
+    async function updateSources() {
+      await fetch(API_BASE + '/api/sources', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          systemAudio: document.getElementById('sysToggle').checked,
+          micEnabled: document.getElementById('micToggle').checked,
+          micGain: Number(document.getElementById('micGain').value) / 100
+        })
+      });
+      refresh();
+    }
+    async function togglePause() {
+      await fetch(API_BASE + '/api/stream', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ action: currentState.isPaused ? 'resume' : 'pause' })
+      });
+      refresh();
+    }
+    async function disconnectClient() {
+      await fetch(API_BASE + '/api/stream', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ action: 'disconnect' })
+      });
+      refresh();
+    }
+    async function disconnectOne(id) {
+      await fetch(API_BASE + '/api/stream', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ action: 'disconnect', peerId: id })
+      });
+      refresh();
+    }
+    async function rotateCode() {
+      await fetch(API_BASE + '/api/rotate-code', { method: 'POST' });
+      refresh();
+    }
+
+    setInterval(refresh, 250);
+    refresh();
+  </script>
+</body>
+</html>

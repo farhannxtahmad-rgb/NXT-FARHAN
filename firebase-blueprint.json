@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "UserAudioProfile": {
+      "title": "UserAudioProfile",
+      "description": "Synced audio, latency, volume, and auto-connect preferences for an authenticated Fam Sound Tracker user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user account (1-80 characters)."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Optional user email address stored privately under owner-only rules."
+        },
+        "preferredTransport": {
+          "type": "string",
+          "enum": ["WIFI", "USB_ADB"],
+          "description": "Preferred audio streaming transport."
+        },
+        "autoReconnect": {
+          "type": "boolean",
+          "description": "Automatically retry encrypted connection after drop."
+        },
+        "autoPairWifi": {
+          "type": "boolean",
+          "description": "Automatically pair over Wi-Fi LAN with Fast-Pair hosts."
+        },
+        "autoPairUsb": {
+          "type": "boolean",
+          "description": "Automatically connect when USB Debugging bridge is active."
+        },
+        "autoRunOnInternet": {
+          "type": "boolean",
+          "description": "Automatically activate LAN discovery when internet connects."
+        },
+        "keepScreenAwake": {
+          "type": "boolean",
+          "description": "Keep display awake while streaming audio."
+        },
+        "batterySaverAudio": {
+          "type": "boolean",
+          "description": "Use battery-efficient jitter buffer sizing."
+        },
+        "targetBufferMs": {
+          "type": "integer",
+          "description": "Target jitter buffer in milliseconds (10-200)."
+        },
+        "latencyCalibrationMs": {
+          "type": "integer",
+          "description": "Manual speaker phase offset in milliseconds (-200 to 200)."
+        },
+        "adaptiveBuffering": {
+          "type": "boolean",
+          "description": "Enable adaptive jitter buffer scaling."
+        },
+        "driftCorrection": {
+          "type": "boolean",
+          "description": "Enable clock drift playback speed correction."
+        },
+        "lowLatencyMode": {
+          "type": "boolean",
+          "description": "Request low-latency AudioTrack performance mode."
+        },
+        "useTcpAudioFallback": {
+          "type": "boolean",
+          "description": "Fallback to TCP audio framing instead of UDP."
+        },
+        "laptopVolume": {
+          "type": "number",
+          "description": "Saved laptop speaker volume (0.0-1.0)."
+        },
+        "androidVolume": {
+          "type": "number",
+          "description": "Saved Android speaker volume (0.0-1.0)."
+        },
+        "linkVolumes": {
+          "type": "boolean",
+          "description": "Link laptop and Android volume sliders."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created (clients must write FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update (clients must write FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredTransport",
+        "autoReconnect",
+        "autoPairWifi",
+        "autoPairUsb",
+        "autoRunOnInternet",
+        "keepScreenAwake",
+        "batterySaverAudio",
+        "targetBufferMs",
+        "latencyCalibrationMs",
+        "adaptiveBuffering",
+        "driftCorrection",
+        "lowLatencyMode",
+        "useTcpAudioFallback",
+        "laptopVolume",
+        "androidVolume",
+        "linkVolumes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedPairedDevice": {
+      "title": "SavedPairedDevice",
+      "description": "A laptop companion or phone speaker group host previously paired by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "name": {
+          "type": "string",
+          "description": "Friendly device name (1-100 characters)."
+        },
+        "host": {
+          "type": "string",
+          "description": "IPv4 address or hostname of the companion (1-128 characters)."
+        },
+        "controlPort": {
+          "type": "integer",
+          "description": "TCP control port (1-65535)."
+        },
+        "udpPort": {
+          "type": "integer",
+          "description": "UDP audio port (1-65535)."
+        },
+        "os": {
+          "type": "string",
+          "description": "Operating system label of the companion (1-80 characters)."
+        },
+        "lastTransport": {
+          "type": "string",
+          "enum": ["WIFI", "USB_ADB"],
+          "description": "Last transport mode used with this companion."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether this device is pinned as a favorite."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when first paired (clients must write FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last paired or edited (clients must write FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "host",
+        "controlPort",
+        "udpPort",
+        "os",
+        "lastTransport",
+        "favorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAudioProfile" },
+      "description": "Private owner-only user profile and cloud-synced audio preferences."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/SavedPairedDevice" },
+      "description": "Private owner-only subcollection of synced paired laptop and phone companions."
+    }
+  }
+}
